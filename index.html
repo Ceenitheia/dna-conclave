@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DNA One-to-One Conclave Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: #f4f6f9;
+      color: #222;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 20px;
+      text-align: center;
+      margin: 0 0 6px 0;
+      color: #b71c1c;
+    }
+    .subtitle {
+      font-size: 13px;
+      text-align: center;
+      color: #555;
+      margin: 0 0 18px 0;
+    }
+    .tracker-box {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      flex: 1;
+      background: #f8f9fa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+    .stat-number {
+      font-size: 28px;
+      font-weight: bold;
+      color: #b71c1c;
+      margin: 0;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #555;
+      margin: 4px 0 0 0;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .refresh-row {
+      text-align: right;
+      margin-top: -12px;
+      margin-bottom: 14px;
+    }
+    .refresh-btn {
+      background: none;
+      border: none;
+      color: #1976d2;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+      text-decoration: underline;
+    }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #222;
+    }
+    select:focus, textarea:focus {
+      outline: none;
+      border-color: #b71c1c;
+    }
+    .toggle-group {
+      display: flex;
+      gap: 10px;
+    }
+    .toggle-btn {
+      flex: 1;
+      padding: 12px 8px;
+      font-size: 14px;
+      font-weight: bold;
+      border: 2px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #444;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .toggle-btn.active {
+      background: #b71c1c;
+      color: #fff;
+      border-color: #b71c1c;
+    }
+    #detailsGroup {
+      display: none;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+      background: #1b5e20;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .submit-btn:disabled {
+      background: #9e9e9e;
+      cursor: not-allowed;
+    }
+    .message {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      display: none;
+    }
+    .message.success {
+      display: block;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+    }
+    .message.error {
+      display: block;
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #eee;
+      margin: 18px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>DNA One-to-One Conclave</h1>
+    <p class="subtitle">Mumbai North East &amp; Mumbai North West</p>
+
+    <!-- Live Tracker -->
+    <div class="tracker-box">
+      <div class="stat-card">
+        <p class="stat-number" id="referralCount">0</p>
+        <p class="stat-label">Referrals Passed</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-number" id="oneToOneCount">0</p>
+        <p class="stat-label">One-to-Ones Booked</p>
+      </div>
+    </div>
+    <div class="refresh-row">
+      <button type="button" class="refresh-btn" onclick="fetchCounts()">Refresh counts</button>
+    </div>
+
+    <form id="conclaveForm">
+      <!-- Giver -->
+      <div class="form-group">
+        <label for="giverRegion">1. Giver Region</label>
+        <select id="giverRegion" required onchange="populateNames('giverRegion', 'giverName')">
+          <option value="">-- Select Region --</option>
+          <option value="BNI Mumbai North East">BNI Mumbai North East</option>
+          <option value="BNI Mumbai North West">BNI Mumbai North West</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="giverName">2. Your Name (Giver)</label>
+        <select id="giverName" required disabled>
+          <option value="">-- Select Region First --</option>
+        </select>
+      </div>
+
+      <hr />
+
+      <!-- Receiver -->
+      <div class="form-group">
+        <label for="receiverRegion">3. Receiver Region</label>
+        <select id="receiverRegion" required onchange="populateNames('receiverRegion', 'receiverName')">
+          <option value="">-- Select Region --</option>
+          <option value="BNI Mumbai North East">BNI Mumbai North East</option>
+          <option value="BNI Mumbai North West">BNI Mumbai North West</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="receiverName">4. Receiver Name</label>
+        <select id="receiverName" required disabled>
+          <option value="">-- Select Region First --</option>
+        </select>
+      </div>
+
+      <hr />
+
+      <!-- Action Selection -->
+      <div class="form-group">
+        <label>5. What would you like to log?</label>
+        <div class="toggle-group">
+          <button type="button" class="toggle-btn" id="btnReferral" onclick="selectType('Referral')">Referral</button>
+          <button type="button" class="toggle-btn" id="btnOneToOne" onclick="selectType('One-to-One')">One-to-One</button>
+        </div>
+      </div>
+
+      <!-- Conditional Referral Details -->
+      <div class="form-group" id="detailsGroup">
+        <label for="referralDetails">Referral Details</label>
+        <textarea id="referralDetails" rows="3" placeholder="Enter referral name, phone number, or brief requirement..."></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Submit Entry</button>
+      <div class="message" id="statusMsg"></div>
+    </form>
+  </div>
+
+  <script>
+    // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+    const SCRIPT_URL = https://script.google.com/macros/s/AKfycbxL_NpXKsuNdCDYRAsjhQ50gqV2TB7SrU7sS8cdhDT2h-sxcWfZNwDYMrvgyU0qmBRaGw/exec;
+
+    const dnaLists = {
+      "BNI Mumbai North East": [
+        "Ameet Padwal",
+        "Anjelli Nair",
+        "Ashish Iyer",
+        "Baljeetkaur Ramsinghani",
+        "Chirag Loonawat",
+        "Kanchan Bajpai",
+        "Kedar Bhole",
+        "Kevin D'souza",
+        "Kiran Zende",
+        "Kunal Jha",
+        "Mohini Gaikwad",
+        "Mrugank Dixit",
+        "Neha Karekar",
+        "Ninad Vaidya",
+        "Nishad Banodkar",
+        "Nitin Jadhav",
+        "Pankaj 'Bali' Pitale",
+        "Pooja Dabral",
+        "Prabha Vikram",
+        "Rahul Dharankar",
+        "Rashmin Mahagaonkar",
+        "Ravikant Tiwari",
+        "Rupesh Patel",
+        "Sameer Jain",
+        "Sanjay Wadhwa",
+        "Sanjeev Verma",
+        "Snket Ingley",
+        "Subramanian Srinivasan",
+        "Sushila Thakur",
+        "Tanushree Pradhan",
+        "Vrishaali Saatam",
+        "Vrishali Mulay"
+      ],
+      "BNI Mumbai North West": [
+        "Adv Aparajita Chandra",
+        "Adv Disha Vakharia",
+        "Akash Agarwal",
+        "Amrishh Mehta",
+        "CS Nidhi Sheth",
+        "Girija Gunjkar",
+        "Jignesh Vaghela",
+        "Kuldeep Gupta",
+        "Mahesh Chandnani",
+        "Meenakshi Dhar",
+        "Pradeep Kini",
+        "Rahul Pachigar",
+        "Ramu Vedaraman",
+        "Rutuja Kasbe",
+        "Samrat Bhogle",
+        "Shailesh Joshi",
+        "Sirisha Ravuri",
+        "Vikas Gupta",
+        "Vikas Singh",
+        "Vivek Lunia"
+      ]
+    };
+
+    let selectedType = "";
+
+    function populateNames(regionSelectId, nameSelectId) {
+      const region = document.getElementById(regionSelectId).value;
+      const nameSelect = document.getElementById(nameSelectId);
+      nameSelect.innerHTML = "";
+
+      if (!region || !dnaLists[region]) {
+        nameSelect.innerHTML = '<option value="">-- Select Region First --</option>';
+        nameSelect.disabled = true;
+        return;
+      }
+
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "-- Select Name --";
+      nameSelect.appendChild(defaultOpt);
+
+      dnaLists[region].forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        nameSelect.appendChild(opt);
+      });
+
+      nameSelect.disabled = false;
+    }
+
+    function selectType(type) {
+      selectedType = type;
+      document.getElementById("btnReferral").classList.toggle("active", type === "Referral");
+      document.getElementById("btnOneToOne").classList.toggle("active", type === "One-to-One");
+
+      const detailsGroup = document.getElementById("detailsGroup");
+      const detailsInput = document.getElementById("referralDetails");
+
+      if (type === "Referral") {
+        detailsGroup.style.display = "block";
+        detailsInput.required = true;
+      } else {
+        detailsGroup.style.display = "none";
+        detailsInput.required = false;
+        detailsInput.value = "";
+      }
+    }
+
+    function showMessage(text, isError) {
+      const msg = document.getElementById("statusMsg");
+      msg.textContent = text;
+      msg.className = "message " + (isError ? "error" : "success");
+    }
+
+    async function fetchCounts() {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("YOUR_APPS_SCRIPT")) return;
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const data = await res.json();
+        document.getElementById("referralCount").textContent = data.referrals ?? 0;
+        document.getElementById("oneToOneCount").textContent = data.oneToOnes ?? 0;
+      } catch (err) {
+        console.error("Could not refresh counts:", err);
+      }
+    }
+
+    document.getElementById("conclaveForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      if (!SCRIPT_URL || SCRIPT_URL.includes("YOUR_APPS_SCRIPT")) {
+        showMessage("Please add your Google Apps Script URL in index.html first.", true);
+        return;
+      }
+
+      if (!selectedType) {
+        showMessage("Please select either Referral or One-to-One.", true);
+        return;
+      }
+
+      const payload = {
+        giverRegion: document.getElementById("giverRegion").value,
+        giverName: document.getElementById("giverName").value,
+        receiverRegion: document.getElementById("receiverRegion").value,
+        receiverName: document.getElementById("receiverName").value,
+        type: selectedType,
+        details: document.getElementById("referralDetails").value.trim()
+      };
+
+      const submitBtn = document.getElementById("submitBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Submitting...";
+      document.getElementById("statusMsg").className = "message";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+
+        if (result.status === "success") {
+          document.getElementById("referralCount").textContent = result.referrals;
+          document.getElementById("oneToOneCount").textContent = result.oneToOnes;
+          showMessage("Saved! Thank you for logging your " + selectedType + ".", false);
+
+          // Reset form for the next entry
+          document.getElementById("conclaveForm").reset();
+          document.getElementById("giverName").disabled = true;
+          document.getElementById("giverName").innerHTML = '<option value="">-- Select Region First --</option>';
+          document.getElementById("receiverName").disabled = true;
+          document.getElementById("receiverName").innerHTML = '<option value="">-- Select Region First --</option>';
+          document.getElementById("btnReferral").classList.remove("active");
+          document.getElementById("btnOneToOne").classList.remove("active");
+          document.getElementById("detailsGroup").style.display = "none";
+          selectedType = "";
+        } else {
+          showMessage("Error saving entry. Please try again.", true);
+        }
+      } catch (err) {
+        showMessage("Network error. Please check your connection and try again.", true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Submit Entry";
+      }
+    });
+
+    // Load live counts on page open and auto-refresh every 30 seconds
+    fetchCounts();
+    setInterval(fetchCounts, 30000);
+  </script>
+</body>
+</html>
