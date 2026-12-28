@@ -293,3 +293,166 @@
         "Mahesh Chandnani",
         "Meenakshi Dhar",
         "Pradeep Kini",
+        "Rahul Pachigar",
+        "Ramu Vedaraman",
+        "Rutuja Kasbe",
+        "Samrat Bhogle",
+        "Shailesh Joshi",
+        "Sirisha Ravuri",
+        "Vikas Gupta",
+        "Vikas Singh",
+        "Vivek Lunia"
+      ]
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+      let selectedType = "";
+
+      const giverRegion = document.getElementById("giverRegion");
+      const giverName = document.getElementById("giverName");
+      const receiverRegion = document.getElementById("receiverRegion");
+      const receiverName = document.getElementById("receiverName");
+      const btnReferral = document.getElementById("btnReferral");
+      const btnOneToOne = document.getElementById("btnOneToOne");
+      const detailsGroup = document.getElementById("detailsGroup");
+      const detailsInput = document.getElementById("referralDetails");
+      const form = document.getElementById("conclaveForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const statusMsg = document.getElementById("statusMsg");
+      const refreshBtn = document.getElementById("refreshBtn");
+
+      function populateNames(regionSelect, nameSelect) {
+        const region = regionSelect.value;
+        nameSelect.innerHTML = "";
+
+        if (!region || !dnaLists[region]) {
+          const placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "-- Select Region First --";
+          nameSelect.appendChild(placeholder);
+          nameSelect.disabled = true;
+          return;
+        }
+
+        const defaultOpt = document.createElement("option");
+        defaultOpt.value = "";
+        defaultOpt.textContent = "-- Select Name --";
+        nameSelect.appendChild(defaultOpt);
+
+        dnaLists[region].forEach(function (name) {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          nameSelect.appendChild(opt);
+        });
+
+        nameSelect.disabled = false;
+      }
+
+      function selectType(type) {
+        selectedType = type;
+        btnReferral.classList.toggle("active", type === "Referral");
+        btnOneToOne.classList.toggle("active", type === "One-to-One");
+
+        if (type === "Referral") {
+          detailsGroup.style.display = "block";
+          detailsInput.required = true;
+        } else {
+          detailsGroup.style.display = "none";
+          detailsInput.required = false;
+          detailsInput.value = "";
+        }
+      }
+
+      function showMessage(text, isError) {
+        statusMsg.textContent = text;
+        statusMsg.className = "message " + (isError ? "error" : "success");
+      }
+
+      async function fetchCounts() {
+        try {
+          const res = await fetch(SCRIPT_URL);
+          const data = await res.json();
+          document.getElementById("referralCount").textContent = data.referrals ?? 0;
+          document.getElementById("oneToOneCount").textContent = data.oneToOnes ?? 0;
+        } catch (err) {
+          console.error("Could not refresh counts:", err);
+        }
+      }
+
+      giverRegion.addEventListener("change", function () {
+        populateNames(giverRegion, giverName);
+      });
+
+      receiverRegion.addEventListener("change", function () {
+        populateNames(receiverRegion, receiverName);
+      });
+
+      btnReferral.addEventListener("click", function () {
+        selectType("Referral");
+      });
+
+      btnOneToOne.addEventListener("click", function () {
+        selectType("One-to-One");
+      });
+
+      refreshBtn.addEventListener("click", fetchCounts);
+
+      form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        if (!selectedType) {
+          showMessage("Please select either Referral or One-to-One.", true);
+          return;
+        }
+
+        const payload = {
+          giverRegion: giverRegion.value,
+          giverName: giverName.value,
+          receiverRegion: receiverRegion.value,
+          receiverName: receiverName.value,
+          type: selectedType,
+          details: detailsInput.value.trim()
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Submitting...";
+        statusMsg.className = "message";
+
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          const result = await res.json();
+
+          if (result.status === "success") {
+            document.getElementById("referralCount").textContent = result.referrals;
+            document.getElementById("oneToOneCount").textContent = result.oneToOnes;
+            showMessage("Saved! Thank you for logging your " + selectedType + ".", false);
+
+            form.reset();
+            populateNames(giverRegion, giverName);
+            populateNames(receiverRegion, receiverName);
+            btnReferral.classList.remove("active");
+            btnOneToOne.classList.remove("active");
+            detailsGroup.style.display = "none";
+            detailsInput.required = false;
+            selectedType = "";
+          } else {
+            showMessage("Error saving entry. Please try again.", true);
+          }
+        } catch (err) {
+          showMessage("Network error. Please check your connection and try again.", true);
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Submit Entry";
+        }
+      });
+
+      fetchCounts();
+      setInterval(fetchCounts, 30000);
+    });
+  </script>
+</body>
+</html>
